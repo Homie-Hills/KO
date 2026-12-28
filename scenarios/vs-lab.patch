@@ -1,5 +1,5 @@
 diff --git a/Lab.ps1 b/Lab.ps1
-index 5462235..2ca42ac 100644
+index 5462235..185c4a1 100644
 --- a/Lab.ps1
 +++ b/Lab.ps1
 @@ -8,6 +8,7 @@ param(
@@ -26,6 +26,23 @@ index 5462235..2ca42ac 100644
      $server="$Game\VintagestoryServer.exe"
      if ($Headless) {
          if (!(Test-Path -LiteralPath "$homeDir\serverconfig.json")){
+@@ -216,7 +226,15 @@ function Invoke-Lab($Body,[string]$Target=$Side,[int]$Seconds=$Timeout) {
+             if ([datetime]::UtcNow.Ticks -gt $q.expires) {throw "Timed out on $Target $($q.op), check $homeDir\Logs"}
+             [Threading.Thread]::Sleep(10)
+         }
+-        $response=Read-Json $result
++        # Windows can briefly lock a newly published reply. Retry just the
++        # read so a click or other gameplay action is never sent twice.
++        for ($attempt=0; ; $attempt++) {
++            try { $response=Read-Json $result; break }
++            catch [IO.IOException] {
++                if ($attempt -ge 10 -or [datetime]::UtcNow.Ticks -gt $q.expires) {throw}
++                [Threading.Thread]::Sleep(20)
++            }
++        }
+         if (!$response.ok) { throw "$Target $($q.op) failed. $($response.error) $($response.trace)" }
+         if ($q.op -eq 'shot') {return (Join-Path $bus $response.data)}
+         return ,$response.data
 diff --git a/Pair.ps1 b/Pair.ps1
 index 5c94ada..441349c 100644
 --- a/Pair.ps1
@@ -101,10 +118,37 @@ index a76f035..153a947 100644
              selfHealth=self?.WatchedAttributes.GetTreeAttribute("health")?.GetFloat("currenthealth"),
              peerHealth=e?.WatchedAttributes.GetTreeAttribute("health")?.GetFloat("currenthealth"),
 diff --git a/bridge/Probe.cs b/bridge/Probe.cs
-index c45c345..9df1191 100644
+index c45c345..296b5dd 100644
 --- a/bridge/Probe.cs
 +++ b/bridge/Probe.cs
-@@ -236,6 +236,11 @@ sealed partial class Probe : IRenderer
+@@ -77,6 +77,7 @@ sealed partial class Probe : IRenderer
+         }
+     }
+ 
++    int inboxRetries;
+     // The launcher serializes requests. Read only atomically published files, on the game's own thread.
+     public void Pump()
+     {
+@@ -91,8 +92,16 @@ sealed partial class Probe : IRenderer
+         if (!File.Exists(inbox)) return;
+         try
+         {
+-            var q = JObject.Parse(File.ReadAllText(inbox));
+-            File.Delete(inbox);
++            JObject q;
++            try {
++                q = JObject.Parse(File.ReadAllText(inbox));
++                File.Delete(inbox);
++                inboxRetries = 0;
++            }
++            catch (IOException e) when ((e.HResult & 0xffff) == 32 && inboxRetries++ < 5) {
++                // A brief Windows sharing violation. Only retry before Execute, on the next poll.
++                return;
++            }
+             var id = Guid.ParseExact((string)q["id"],"N").ToString("N");
+             var path = Path.Combine(dir,id+".json");
+             string result;
+@@ -236,6 +245,11 @@ sealed partial class Probe : IRenderer
          switch(op)
          {
              case "shutdown": s.Event.RegisterCallback(_=>s.Server.ShutDown(),100); return true;
