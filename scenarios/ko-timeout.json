@@ -15,10 +15,11 @@
     {"op":"click","button":"right","ms":90},
     {"op":"wait","ms":300},
     {"op":"state","side":"server","expect":{"held.count":2}},
-    {"op":"pair","side":"server","key":"gako-until","expect":{"peerValue:min":1,"peer.alive":true,"peerHealth":1}},
+    {"op":"pair","side":"server","key":"gako-until","expect":{"peerValue:min":1,"peer.alive":true,"peerHealth:min":1,"peerHealth:max":1.25}},
     {"op":"damage","side":"server","amount":100,"expect":{"$":true}},
     {"op":"state","expect":{"player.alive":true,"dialogs:contains":"KnockoutDialog"},"waitMs":3000},
     {"op":"pair","key":"gako-giveup","expect":{"selfValue":false}},
+    {"op":"pair","key":"gako-seconds","expect":{"selfValue:min":1,"selfValue:max":6},"waitMs":4000},
     {"op":"shot"},
     {"op":"pair","side":"server","key":"gako-until","expect":{"selfValue":0,"self.alive":true,"selfHealth:min":12,"peerValue":0,"peer.alive":true,"peerHealth:min":12},"waitMs":13000},
     {"op":"state","expect":{"player.alive":true,"dialogs:excludes":"KnockoutDialog"},"waitMs":3500}

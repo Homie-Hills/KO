@@ -1,0 +1,16 @@
+{
+  "name": "Single-player knockout and give up",
+  "requires": ["gako"],
+  "steps": [
+    {"op":"focus"},
+    {"op":"chat","text":"/gamemode survival"},
+    {"op":"state","side":"server","expect":{"mode":"Survival"},"waitMs":4000},
+    {"op":"damage","side":"server","amount":100,"expect":{"$":true}},
+    {"op":"attributes","side":"server","key":"gako-until","expect":{"value:min":1}},
+    {"op":"state","expect":{"player.alive":true,"dialogs:contains":"KnockoutDialog"},"waitMs":3000},
+    {"op":"click","dialog":"KnockoutDialog","element":"giveup","ms":80},
+    {"op":"attributes","side":"server","key":"gako-until","expect":{"value":0},"waitMs":3000},
+    {"op":"state","side":"server","expect":{"player.alive":true},"waitMs":7000},
+    {"op":"state","expect":{"player.alive":true,"dialogs:excludes":"KnockoutDialog"},"waitMs":3500}
+  ]
+}

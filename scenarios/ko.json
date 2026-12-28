@@ -75,4 +75,3 @@
     {"op":"state","expect":{"player.alive":true,"dialogs:excludes":"KnockoutDialog"},"waitMs":3500}
   ]
 }
-

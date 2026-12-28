@@ -41,6 +41,7 @@ $mods = @("$ko/dist/gako-1.0.0.zip", "$ko/dist/gahandcuffs-0.1.6.zip")
 ./Pair.ps1 test "$ko/scenarios/ko.json" -Mod $mods -RequireMod gako,gahandcuffs
 ./Pair.ps1 test "$ko/scenarios/ko-timeout.json" -Profile ko-timeout -Mod $mods[0] -RequireMod gako -ModConfig "$ko/scenarios/ko-disabled/gako.json"
 ./Lab.ps1 test all -Profile ko-regression -Mod $mods[0] -RequireMod gako
+./Lab.ps1 test "$ko/scenarios/ko-solo.json" -Profile ko-solo -Mod $mods[0] -RequireMod gako
 ```
 
 The paired run uses one real client and a server-side simulated partner. The server damage fixture calls the game's damage API. Medical and rope interactions from the real client go through its game input. The reverse rope interaction is simulated at the server.
