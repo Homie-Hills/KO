@@ -1,5 +1,7 @@
 # GawdAwful's KO
 
+[Download on Vintage Story Mod DB](https://mods.vintagestory.at/gako)
+
 A Vintage Story 1.22.8 mod for single-player and multiplayer. Lethal damage knocks your character unconscious. Another player can revive you before the countdown ends. At zero, the game processes a normal death and automatically respawns you if you have lives remaining.
 
 ## Install
