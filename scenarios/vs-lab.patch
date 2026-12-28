@@ -1,0 +1,118 @@
+diff --git a/Lab.ps1 b/Lab.ps1
+index 5462235..2ca42ac 100644
+--- a/Lab.ps1
++++ b/Lab.ps1
+@@ -8,6 +8,7 @@ param(
+     [ValidateSet('creativebuilding','preset-surviveandbuild','preset-exploration')][string]$Style='creativebuilding',
+     [string[]]$Mod=@(),
+     [string[]]$RequireMod=@(),
++    [string[]]$ModConfig=@(),
+     [string]$Shape,
+     [hashtable]$Textures=@{},
+     [switch]$Headless,
+@@ -106,6 +107,15 @@ function Start-Lab {
+         Copy-Item -LiteralPath $item.FullName -Destination $mods -Recurse
+     }
+     if ($Shape) { New-PreviewMod $mods }
++    if ($ModConfig.Count) {
++        $configFolder=Join-Path $homeDir ModConfig
++        [void][IO.Directory]::CreateDirectory($configFolder)
++        foreach ($file in $ModConfig) {
++            $item=Get-Item -LiteralPath $file
++            if ($item.PSIsContainer -or $item.Extension -ne '.json') {throw 'Use JSON mod config files'}
++            Copy-Item -LiteralPath $item.FullName -Destination $configFolder
++        }
++    }
+     $server="$Game\VintagestoryServer.exe"
+     if ($Headless) {
+         if (!(Test-Path -LiteralPath "$homeDir\serverconfig.json")){
+diff --git a/Pair.ps1 b/Pair.ps1
+index 5c94ada..441349c 100644
+--- a/Pair.ps1
++++ b/Pair.ps1
+@@ -7,6 +7,7 @@ param(
+     [ValidateSet('client','a','b','server')][string]$Side='a',
+     [string]$Game="$env:APPDATA\Vintagestory",
+     [string[]]$Mod=@(), [string[]]$RequireMod=@(),
++    [string[]]$ModConfig=@(),
+     [string]$PeerSettings,
+     [int]$Timeout=12,
+     [switch]$Raw
+@@ -77,7 +78,7 @@ function Start-Pair {
+     }
+     $options=@{Game=$Game;Mod=$Mod;RequireMod=$RequireMod;Fresh=$true;Raw=$true}
+     try {
+-        [void](& $lab start -Profile "$Profile-host" -Headless -PairRole host -PeerSettings $PeerSettings @options)
++        [void](& $lab start -Profile "$Profile-host" -Headless -PairRole host -PeerSettings $PeerSettings -ModConfig $ModConfig @options)
+         $port=(Get-ProfileInfo host).port
+         [void](& $lab start -Profile "$Profile-a" -PairRole a -PairPort $port @options)
+         if ($PeerSettings) {
+diff --git a/bridge/Client.cs b/bridge/Client.cs
+index 87b06b8..21cc8eb 100644
+--- a/bridge/Client.cs
++++ b/bridge/Client.cs
+@@ -83,16 +83,35 @@ sealed partial class Probe
+             case "hover":
+                 var button=Enum.Parse<EnumMouseButton>((string)q["button"]??"left",true);
+                 int x=(int?)q["x"]??c.Render.FrameWidth/2, y=(int?)q["y"]??c.Render.FrameHeight/2;
++                if (q["element"]!=null)
++                {
++                    var bounds=Elements().Single(t=>t.key==(string)q["element"]
++                        && (q["dialog"]==null || t.dialog==(string)q["dialog"])).element.Bounds;
++                    x=(int)(bounds.absX+bounds.OuterWidth/2);
++                    y=(int)(bounds.absY+bounds.OuterHeight/2);
++                }
+                 int mods=(int?)q["modifiers"]??0;
+-                if (q["x"]!=null || op=="hover") Game.OnMouseMove(new MouseEvent(x,y,0,0));
++                if (q["x"]!=null || q["element"]!=null || op=="hover") Game.OnMouseMove(new MouseEvent(x,y,0,0));
+                 if (op=="hover") return true;
+                 MouseEvent Mouse()=>new MouseEvent(x,y,button,mods);
++                if (q["element"]!=null)
++                {
++                    // The game's input pump builds the GUI event from platform cursor coordinates.
++                    var setPosition=Game.Platform.GetType().GetMethod("SetMousePosition",All);
++                    setPosition.Invoke(Game.Platform,new object[]{(float)x,(float)y});
++                }
+                 return Hold("mouse"+button,ms,()=>Game.OnMouseDownRaw(Mouse()),()=>Game.OnMouseUpRaw(Mouse()));
+             case "release": ReleaseDue(long.MaxValue); return true;
+             case "text":
+                 foreach(char ch in ((string)q["text"]).Take(512)) Game.OnKeyPress(new KeyEvent { KeyChar=ch });
+                 return true;
+             case "walk": return Walk(q);
++            case "focus":
++                // The game skips crosshair selection while the window has no mouse capture.
++                Game.Platform.WindowFocus();
++                Game.OnFocusChanged(true);
++                Game.MouseGrabbed=true;
++                return new {grabbed=c.Input.MouseGrabbed};
+             case "look":
+                 c.Input.MouseYaw=(float)q["yaw"];
+                 p.CameraPitch=p.Entity.Pos.Pitch=c.Input.MousePitch=(float)q["pitch"];
+diff --git a/bridge/Pair.cs b/bridge/Pair.cs
+index a76f035..153a947 100644
+--- a/bridge/Pair.cs
++++ b/bridge/Pair.cs
+@@ -193,6 +193,7 @@ sealed partial class Probe
+             role, other, count=World.AllOnlinePlayers.Length,
+             distinct=self!=null && e!=null && self.EntityId!=e.EntityId && me.PlayerUID!=partner.PlayerUID,
+             self=Describe(self),peer=Describe(e),
++            peerZ=e?.Pos.Z,
+             selfMarked=self?.WatchedAttributes.GetBool(Mark),peerMarked=e?.WatchedAttributes.GetBool(Mark),
+             selfHealth=self?.WatchedAttributes.GetTreeAttribute("health")?.GetFloat("currenthealth"),
+             peerHealth=e?.WatchedAttributes.GetTreeAttribute("health")?.GetFloat("currenthealth"),
+diff --git a/bridge/Probe.cs b/bridge/Probe.cs
+index c45c345..9df1191 100644
+--- a/bridge/Probe.cs
++++ b/bridge/Probe.cs
+@@ -236,6 +236,11 @@ sealed partial class Probe : IRenderer
+         switch(op)
+         {
+             case "shutdown": s.Event.RegisterCallback(_=>s.Server.ShutDown(),100); return true;
++            case "damage":
++                float amount=(float?)q["amount"]??1;
++                if (!float.IsFinite(amount) || amount<=0 || amount>1000) throw new Exception("Invalid damage amount");
++                return p.Entity.ReceiveDamage(new DamageSource { Source=EnumDamageSource.Internal,
++                    Type=EnumDamageType.BluntAttack, IgnoreInvFrames=true },amount);
+             case "teleport": p.Entity.TeleportTo(Point(q)); return true;
+             case "set":
+                 var bp=Loaded(Point(q).AsBlockPos);

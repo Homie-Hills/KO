@@ -1,0 +1,26 @@
+{
+  "name": "Configured automatic respawn with give-up and medical revival disabled",
+  "requires": ["gako"],
+  "steps": [
+    {"op":"focus"},
+    {"op":"stage","side":"server","distance":2.3},
+    {"op":"give","side":"server","slot":0,"code":"game:bandage-clean","count":2},
+    {"op":"select","slot":0},
+    {"op":"state","expect":{"held.code":"game:bandage-clean"},"waitMs":3000},
+    {"op":"damage","side":"server","actor":"b","amount":100,"expect":{"$":true}},
+    {"op":"pair","side":"server","key":"gako-seconds","expect":{"peer.alive":true,"peerValue:min":6,"peerValue:max":8}},
+    {"op":"pair","key":"gako-revive","expect":{"peerValue":false},"waitMs":3000},
+    {"op":"aim","peer":"b"},
+    {"op":"pair","expect":{"target":true},"waitMs":2000},
+    {"op":"click","button":"right","ms":90},
+    {"op":"wait","ms":300},
+    {"op":"state","side":"server","expect":{"held.count":2}},
+    {"op":"pair","side":"server","key":"gako-until","expect":{"peerValue:min":1,"peer.alive":true,"peerHealth":1}},
+    {"op":"damage","side":"server","amount":100,"expect":{"$":true}},
+    {"op":"state","expect":{"player.alive":true,"dialogs:contains":"KnockoutDialog"},"waitMs":3000},
+    {"op":"pair","key":"gako-giveup","expect":{"selfValue":false}},
+    {"op":"shot"},
+    {"op":"pair","side":"server","key":"gako-until","expect":{"selfValue":0,"self.alive":true,"selfHealth:min":12,"peerValue":0,"peer.alive":true,"peerHealth:min":12},"waitMs":13000},
+    {"op":"state","expect":{"player.alive":true,"dialogs:excludes":"KnockoutDialog"},"waitMs":3500}
+  ]
+}

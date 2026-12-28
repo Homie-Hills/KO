@@ -1,0 +1,10 @@
+.work/
+.runs/
+dist/
+*.user
+*.dll
+*.pdb
+*.zip
+*.log
+clientsettings.*
+serverconfig.json

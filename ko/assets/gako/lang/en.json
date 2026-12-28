@@ -1,0 +1,8 @@
+{
+  "unconscious": "Unconscious",
+  "countdown": "Respawning in {0}s",
+  "giveup": "Give up and respawn",
+  "help-revive": "Right-click with a healing item to revive",
+  "revived": "You were revived.",
+  "revived-target": "You revived {0}."
+}

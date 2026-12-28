@@ -1,0 +1,12 @@
+{
+  "type": "code",
+  "modid": "gako",
+  "name": "GawdAwful's KO",
+  "description": "Survive lethal damage while unconscious. Get revived, give up, or respawn when the timer expires.",
+  "authors": ["GawdAwful"],
+  "version": "1.0.0",
+  "side": "Universal",
+  "requiredOnClient": true,
+  "requiredOnServer": true,
+  "dependencies": { "game": "1.22.8", "survival": "1.22.8" }
+}
