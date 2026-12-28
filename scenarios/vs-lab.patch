@@ -160,3 +160,16 @@ index c45c345..296b5dd 100644
              case "teleport": p.Entity.TeleportTo(Point(q)); return true;
              case "set":
                  var bp=Loaded(Point(q).AsBlockPos);
+diff --git a/scenarios/smoke.json b/scenarios/smoke.json
+index 313cc8a..c222000 100644
+--- a/scenarios/smoke.json
++++ b/scenarios/smoke.json
+@@ -8,6 +8,8 @@
+     {"op":"shot"},
+     {"op":"key","key":"E"},
+     {"op":"state","expect":{"dialogs:excludes":"GuiDialogInventory","inputs.count":0},"waitMs":2500},
++    {"op":"focus"},
++    {"op":"wait","ms":250},
+     {"op":"give","side":"server","code":"game:rock-granite","count":8,"slot":0},
+     {"op":"select","slot":0},
+     {"op":"state","expect":{"held.code":"game:rock-granite","held.count":8},"waitMs":3000},

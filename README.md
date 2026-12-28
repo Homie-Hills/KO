@@ -11,7 +11,7 @@ Handcuffs is optional. To enable binding while unconscious, install the KO-compa
 ## Play
 
 - **Revive** with a bandage or poultice. Stand within 3.5 blocks with a clear view, aim at the downed player and right-click. This uses one healing item and restores health according to the item.
-- **Bind** with Handcuffs equipped. Right-click the downed player with a loose rope before applying medicine. They wake up with their hands still tied. Normal Handcuffs release and escape controls apply after they wake.
+- **Bind** with Handcuffs installed. Right-click the downed player with a loose rope before applying medicine. They wake up with their hands still tied. Normal Handcuffs release and escape controls apply after they wake.
 - **Give up** using the button on the unconscious screen when enabled. This ends the countdown immediately. Expiry and giving up both use the world's usual death penalties, spawn point and life limit.
 
 ## Server configuration
