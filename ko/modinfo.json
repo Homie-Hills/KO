@@ -4,7 +4,7 @@
   "name": "GawdAwful's KO",
   "description": "Survive lethal damage while unconscious. Get revived, give up, or respawn when the timer expires.",
   "authors": ["GawdAwful"],
-  "version": "1.0.0",
+  "version": "1.0.1",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,

@@ -95,6 +95,7 @@ public sealed partial class Knockout : ModSystem
                 anim.StopAnimation("hurt");
                 anim.StopAnimation("headscratch");
                 anim.StopAnimation("cough");
+                anim.StopAnimation("gahandsup");
             }
             SetPose(anim, play);
             if (player.TpAnimManager != anim) SetPose(player.TpAnimManager, play);

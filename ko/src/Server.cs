@@ -13,15 +13,18 @@ namespace GawdAwful.KO;
 public sealed partial class Knockout
 {
     const string ConfigFile = Id + ".json";
+    const string CuffsEligibilityKey = "gako-cuffs-eligibility";
     static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     readonly Dictionary<long, DamageSource> causes = new();
     readonly HashSet<long> respawning = new();
     KnockoutConfig config;
     ICoreServerAPI server;
+    bool usesHoldToBind;
 
     public override void StartServerSide(ICoreServerAPI api)
     {
         server = api;
+        usesHoldToBind = api.ModLoader.GetMod("gahandcuffs")?.Info.Version == "0.3.0";
         try
         {
             config = api.LoadModConfig<KnockoutConfig>(ConfigFile);
@@ -106,6 +109,7 @@ public sealed partial class Knockout
         player.WatchedAttributes.SetBool(ReviveKey, config.AllowRevive);
         player.WatchedAttributes.SetInt(SecondsKey, config.RespawnSeconds);
         player.WatchedAttributes.SetLong(UntilKey, Now + config.RespawnSeconds * 1000L);
+        AllowHoldToBind(player);
     }
 
     void UpdatePlayer(IServerPlayer connected)
@@ -119,6 +123,7 @@ public sealed partial class Knockout
             return;
         }
         StopControls(player);
+        AllowHoldToBind(player);
         int seconds = (int)Math.Ceiling(remaining / 1000d);
         if (player.WatchedAttributes.GetInt(SecondsKey) != seconds)
             player.WatchedAttributes.SetInt(SecondsKey, seconds);
@@ -132,10 +137,25 @@ public sealed partial class Knockout
     {
         causes.Remove(player.EntityId);
         if (Until(player) == 0) return;
+        if (player.Attributes.GetBool(CuffsEligibilityKey))
+        {
+            if (player.WatchedAttributes.GetInt(CuffsKey) == 1)
+                player.WatchedAttributes.SetInt(CuffsKey, 0);
+            player.Attributes.RemoveAttribute(CuffsEligibilityKey);
+        }
         player.WatchedAttributes.SetLong(UntilKey, 0);
         player.WatchedAttributes.SetInt(SecondsKey, 0);
         player.WatchedAttributes.SetBool(GiveUpKey, false);
         player.WatchedAttributes.SetBool(ReviveKey, false);
+    }
+
+    void AllowHoldToBind(EntityPlayer player)
+    {
+        // Handcuffs 0.3.0 accepts its surrendered state for a first binding. It
+        // owns the hold checks, consumption and the transition to a real binding.
+        if (!usesHoldToBind || player.WatchedAttributes.GetInt(CuffsKey) != 0) return;
+        player.Attributes.SetBool(CuffsEligibilityKey, true);
+        player.WatchedAttributes.SetInt(CuffsKey, 1);
     }
 
     void Finish(EntityPlayer player)
